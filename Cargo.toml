@@ -1,0 +1,32 @@
+[package]
+name = "melody-plugin-notes"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Melody Alpha 插件：类 Obsidian 的本地 Markdown 文档库"
+repository = "https://github.com/Lhy723/melody-plugin-notes"
+
+[lib]
+# 插件产物必须是 cdylib：只有它才会导出 `plugin_*` 符号与线性内存。
+crate-type = ["cdylib"]
+
+[dependencies]
+# SDK 与宿主同仓分发；固定 branch 即可跟随主干的 ABI 版本。
+melody-plugin-sdk = { git = "https://github.com/Lhy723/melody-alpha.git", branch = "main" }
+serde_json = "1"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+
+[profile.release]
+# 体积优先：插件经宿主下载分发，`.wasm` 越小安装越快。
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"

@@ -1,0 +1,77 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: 构建并发布插件包
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装 Rust 与 wasm32 target
+        run: |
+          set -euo pipefail
+          rustup target add wasm32-unknown-unknown
+          rustc --version
+          cargo --version
+
+      - name: 缓存构建产物
+        uses: Swatinem/rust-cache@v2
+
+      - name: 校验 tag 与 plugin.toml 版本
+        id: version
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          version="${tag#v}"
+          if [ "$version" = "$tag" ] || [ -z "$version" ]; then
+            echo "::error::tag 必须以 v 开头，例如 v0.1.0"
+            exit 1
+          fi
+          if ! printf '%s' "$version" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'; then
+            echo "::error::tag 版本 $version 不是语义化版本"
+            exit 1
+          fi
+          manifest_version="$(python3 -c 'import tomllib; print(tomllib.load(open("plugin.toml", "rb"))["version"])')"
+          if [ "$version" != "$manifest_version" ]; then
+            echo "::error::tag 版本 $version 与 plugin.toml 的 $manifest_version 不一致"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "版本校验通过：$version"
+
+      - name: 构建 release WASM
+        run: cargo build --release --target wasm32-unknown-unknown
+
+      - name: 打包并生成上架条目
+        run: python3 scripts/package.py --version "${{ steps.version.outputs.version }}"
+
+      - name: 创建 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          prerelease=()
+          case "$VERSION" in
+            *-*) prerelease=(--prerelease) ;;
+          esac
+          gh release create "v${VERSION}" \
+            "dist/melody.notes-${VERSION}.zip" \
+            "dist/melody.notes-${VERSION}.zip.sha256" \
+            --title "melody.notes v${VERSION}" \
+            --notes-file dist/RELEASE_NOTES.md \
+            "${prerelease[@]}"

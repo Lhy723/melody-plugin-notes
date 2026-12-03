@@ -1,0 +1,17 @@
+# 构建产物
+/target
+/dist
+
+# 本地打出的发布包与摘要
+*.zip
+*.sha256
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 工具快照
+.alma-snapshots
+
+# macOS
+.DS_Store
