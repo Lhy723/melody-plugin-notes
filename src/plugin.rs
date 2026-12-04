@@ -182,10 +182,21 @@ impl NotesPlugin {
     }
 
     pub(crate) fn start_edit(&mut self, context: &Context) {
+        self.start_edit_with(context, read_note);
+    }
+
+    /// [`Self::start_edit`] 的可注入版本：正文从哪里来由调用方决定。
+    ///
+    /// 原生测试没有 `host:fs`，只有把「读正文」换成桩，才能覆盖
+    /// 「超长正文拒绝进入编辑模式」这条分支；生产路径固定传 [`read_note`]。
+    pub(crate) fn start_edit_with<F>(&mut self, context: &Context, read: F)
+    where
+        F: FnOnce(&Context, &str) -> Result<String, CapabilityError>,
+    {
         let Some(path) = self.selected.clone() else {
             return;
         };
-        match read_note(context, &path) {
+        match read(context, &path) {
             Ok(contents) => {
                 // `Textarea.value` 有 16 K 字符上限：超长文档进编辑器会让整棵树
                 // 校验失败（整页 fault），而且截断后再保存就是静默丢数据，

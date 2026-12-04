@@ -389,6 +389,86 @@ fn real_page_builds_a_valid_v2_tree() {
         .iter()
         .all(|(key, kind)| { key.is_ascii() && !key.is_empty() && *kind == TransitionKind::Fade }));
 }
+/// Modal 打开态整页校验：`creating = true` 时 Modal 的 child 也参与 `validate()`，
+/// 下拉框的 `selected` 必须命中某个选项，取消 / 创建按钮与预测路径都要在。
+#[test]
+fn open_create_modal_keeps_the_whole_page_valid() {
+    let notes = vec![note("工作/a.md"), note("日记/2026-12.md")];
+    let context = test_context(&[("root", SettingValue::Text("/tmp/notes".to_string()))]);
+    let mut plugin = NotesPlugin {
+        creating: true,
+        draft: "周报 2026-W50".to_string(),
+        focus_dir: Some("工作".to_string()),
+        ..NotesPlugin::default()
+    };
+    let page = plugin.render_page(&context, &notes, &[]);
+    match page.validate() {
+        Ok(()) => {}
+        Err(error) => panic!("Modal 打开态校验失败：{error}\n{page:?}"),
+    }
+
+    // Modal 必须处于打开状态。
+    let mut modal_open = None;
+    walk(&page, &mut |node| {
+        if let ViewNode::Modal { id, open, .. } = node {
+            if id == "notes.create-modal" {
+                modal_open = Some(*open);
+            }
+        }
+    });
+    assert_eq!(modal_open, Some(true), "creating = true 时 Modal 必须打开");
+
+    // 目标目录下拉框：selected 必须命中选项，且预选面包屑焦点目录。
+    let mut dest = None;
+    walk(&page, &mut |node| {
+        if let ViewNode::Select {
+            id,
+            options,
+            selected: value,
+            ..
+        } = node
+        {
+            if id == "notes.create.dest" {
+                let values: Vec<String> =
+                    options.iter().map(|option| option.value.clone()).collect();
+                dest = Some((value.clone(), values));
+            }
+        }
+    });
+    match dest {
+        Some((Some(value), values)) => {
+            assert!(
+                values.contains(&value),
+                "selected 必须命中选项：{value} / {values:?}"
+            );
+            assert_eq!(value, "dir:工作", "新建目标目录应当预选焦点目录");
+        }
+        other => panic!("缺少可用的目标目录下拉框：{other:?}"),
+    }
+
+    // 表单控件 + 预测路径：Modal 打开时一个都不能少。
+    let ids = control_ids(&page);
+    for expected in [
+        "notes.draft",
+        "notes.create.dest",
+        "notes.create.edit",
+        "notes.create-cancel",
+        "notes.create",
+    ] {
+        assert!(ids.contains(&expected.to_string()), "缺少 id：{expected}");
+    }
+    let labels = texts(&page);
+    assert!(
+        labels
+            .iter()
+            .any(|text| text == "将创建：工作/周报 2026-W50.md"),
+        "预测路径必须按目标目录拼出来：{labels:?}"
+    );
+    assert_eq!(plugin.modal_dest.as_deref(), Some("工作"));
+    // 顺带覆盖 `collect_texts` 的 `Table` 分支：表头与单元格都要进文案树。
+    assert!(labels.iter().any(|text| text == "大小"), "表头必须被收集");
+    assert!(labels.iter().any(|text| text == "12 B"), "单元格必须被收集");
+}
 /// 关联图卡片：开关打开时走缓存算连线，画布靠 `Presence` 显隐。
 #[test]
 fn graph_card_uses_cached_contents_and_stays_valid() {

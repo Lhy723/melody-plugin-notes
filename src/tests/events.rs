@@ -221,3 +221,73 @@ fn oversized_inputs_are_clipped_to_the_protocol_limits() {
     );
     assert_eq!(plugin.draft, "周报");
 }
+/// `start_edit` 的长度闸门：超过 `MAX_EDITOR_CHARS` 的正文不进入编辑模式，
+/// 正好等于上限的正文可以正常编辑。原生测试没有 `host:fs`，正文来源走注入桩
+/// （生产路径固定传 `read_note`，行为不变）。
+#[test]
+fn edit_mode_refuses_notes_over_the_editor_limit() {
+    const PATH: &str = "长文.md";
+    const SIZE: u64 = 48 * 1024;
+    let context = test_context(&[("root", SettingValue::Text("/tmp/notes".to_string()))]);
+    let notes = vec![sized(PATH, SIZE)];
+    let scan = || ScanCache {
+        root: "/tmp/notes".to_string(),
+        notes: notes.clone(),
+    };
+
+    // 边界 + 1：拒绝进入编辑。
+    let mut plugin = NotesPlugin {
+        selected: Some(PATH.to_string()),
+        scan: Some(scan()),
+        ..NotesPlugin::default()
+    };
+    let reads = std::cell::Cell::new(0usize);
+    let oversized = "中".repeat(MAX_EDITOR_CHARS + 1);
+    plugin.start_edit_with(&context, |_, path| {
+        reads.set(reads.get() + 1);
+        assert_eq!(path, PATH);
+        Ok(oversized.clone())
+    });
+
+    // 只读一次正文；拒绝分支在任何写状态 / 写盘之前就返回（真去保存的话，
+    // 状态会被「保存失败」覆盖），所以既不编辑、也不落盘。
+    assert_eq!(reads.get(), 1, "只允许读一次正文");
+    assert!(!plugin.editing, "超长正文不能进入编辑模式");
+    assert!(plugin.editor.is_empty(), "编辑器缓冲必须保持为空");
+    assert!(
+        plugin.contents.get(PATH, SIZE).is_none(),
+        "被拒绝的正文不能进正文缓存"
+    );
+    let oversized_count = (MAX_EDITOR_CHARS + 1).to_string();
+    match plugin.status.as_ref() {
+        Some(status) => {
+            assert!(!status.ok, "超长正文必须以错误状态提示");
+            assert!(status.text.contains(PATH), "{}", status.text);
+            assert!(status.text.contains(&oversized_count), "{}", status.text);
+            assert!(
+                status.text.contains(&MAX_EDITOR_CHARS.to_string()),
+                "{}",
+                status.text
+            );
+        }
+        None => panic!("超长正文必须给出错误提示"),
+    }
+
+    // 边界：正好 `MAX_EDITOR_CHARS` 字符可以编辑，并顺手刷新正文缓存。
+    let limit = "中".repeat(MAX_EDITOR_CHARS);
+    let mut plugin = NotesPlugin {
+        selected: Some(PATH.to_string()),
+        scan: Some(scan()),
+        ..NotesPlugin::default()
+    };
+    plugin.start_edit_with(&context, |_, _| Ok(limit.clone()));
+    assert!(plugin.editing, "上限内的正文必须能进入编辑模式");
+    assert_eq!(plugin.editor.chars().count(), MAX_EDITOR_CHARS);
+    assert!(plugin.status.is_none(), "正常进入编辑不该留下提示");
+    assert_eq!(plugin.contents.get(PATH, SIZE), Some(limit.as_str()));
+    let page = melody_plugin_sdk::ui::page(None, editor_node(&plugin.editor));
+    match page.validate() {
+        Ok(()) => {}
+        Err(error) => panic!("上限内的正文必须能渲染：{error}"),
+    }
+}

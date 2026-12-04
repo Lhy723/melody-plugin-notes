@@ -133,6 +133,12 @@ fn collect_texts(view: &ViewNode, out: &mut Vec<String>) {
                 out.push(item.label.clone());
             }
         }
+        ViewNode::Table { headers, rows } => {
+            out.extend(headers.iter().cloned());
+            for row in rows {
+                out.extend(row.iter().cloned());
+            }
+        }
         ViewNode::Alert {
             title, description, ..
         } => {
