@@ -7,12 +7,44 @@ Melody Alpha 插件：**本地文档库**（id `melody.notes`）。在宿主里�
 
 - **递归目录树**：扫描授权目录（最多 8 层、跳过隐藏目录、最多 200 篇 `.md`），按相对路径展示真实文件夹结构；
 - **正文搜索**：按文件名与正文关键词搜索，返回命中片段；
-- **新建文档**：按模板生成（`{title}` 会被替换），同名自动追加序号；
+- **新建文档**：弹窗里选标题与目标目录，按模板生成（`{title}` 会被替换），同名自动追加序号；
 - **预览与编辑**：预览走宿主原生 Markdown 组件，编辑用 `Textarea` 经 `host:fs::write` 落盘；
 - **关联图**：用 `[[wiki-link]]` 语法展示文档引用关系；
 - **能力总线**：导出 `notes.list` / `notes.search` / `notes.create` / `notes.read`，供宿主 `⌘K` 与其它插件调用。
 
 所有文件读写都经宿主能力（`host:fs`），插件自己不直接碰文件系统，也不起后台线程。
+扫描结果与正文按 `(相对路径, 字节数)` 缓存，打字搜索不再每次全量扫盘。
+
+## 插件 UI 协议 V2（0.2.0 起）
+
+0.2.0 按宿主 [`docs/18-PLUGIN-UI-V2-SPEC.md`](https://github.com/Lhy723/melody-alpha/blob/main/docs/18-PLUGIN-UI-V2-SPEC.md)
+把 V2 能力用到实际界面上（不是演示，每个都有真实用途）：
+
+| 能力 | 落点 |
+| --- | --- |
+| `Spacer` | 侧栏「搜索框 ← → 新建按钮」与文档工具条的两端布局 |
+| `Button.icon` / `tooltip` / `size` | 侧栏新建（`notebook`，Sm），工具条编辑（`scroll-text`）/ 保存（`circle-check`）/ 重新扫描（`clock`）纯图标按钮 |
+| `Breadcrumb` | 文档工具条的路径导航；点目录段切换「新建文档」目标目录并展开祖先，文件名一段不可点 |
+| `Presence` | 侧栏状态条、空目录提示、关联图的「画布 ↔ 无连线提示」双向显隐 |
+| `Transition` | 切换文档（`doc-<fnv1a>`）与预览 ↔ 编辑（`read` / `edit`）各一层淡入 |
+| `Modal` | 新建文档：标题 + 目标目录下拉 + 「创建后立即编辑」+ 预测路径 + 取消 / 创建 |
+| `Grid` | 空态的三张统计卡（文档 / 目录 / 关联）与两列「最近文档」 |
+| `Box`（可点击） | 「最近文档」整卡点击打开；关联图外层 `surface` 底托 |
+| `Table` | 空态的「全部文档」只读表（3 列，最多 60 行） |
+| `Accordion` | 「语法与用法」说明，展开态由插件回写 |
+| `Alert` | 状态条本体（成功 `success` / 失败 `danger`） |
+| `Checkbox` / `Select` | 新建弹窗的「创建后立即编辑」与「目标目录」 |
+| `Number` 设置项 | 关联图节点数 `graph_nodes`（1–6，默认 6） |
+
+有意**没有**用的：`Pagination` / `Slider` / `Avatar` / `Skeleton` / `HStack.wrap` /
+嵌套 `Page` / 内容区 `Scroll`（宿主已经提供滚动容器）—— 表格没有分页需求，
+侧栏 240px 放不下网格，用不上就不硬凑。
+
+> **兼容性**：0.2.0 的视图树里有 V2 节点，需要**含 PL-18 的宿主**
+> （`melody-alpha` ≥ `cb7c5d7`）。旧宿主不在兼容承诺内（协议规范 §2）：
+> 它会拒绝渲染未知节点而不是降级。注意宿主当前的 crate 版本号仍是 `0.1.0`，
+> 所以市场条目里的 `min_host_version` **无法**区分 V1 / V2 宿主，升级顺序只能是
+> 「先更新宿主，再安装 0.2.0」。
 
 ## 权限与设置
 
@@ -22,7 +54,8 @@ Melody Alpha 插件：**本地文档库**（id `melody.notes`）。在宿主里�
 | `kv` | 记住上次选中的文档 |
 | `http_domains` / `notifications` / `process_exec` / `bus_invoke` | 未使用 |
 
-设置项：`root`（文档目录，同时是 fs 授权根）、`template`（新建模板）、`show_graph`（是否显示关联图）。
+设置项：`root`（文档目录，同时是 fs 授权根）、`template`（新建模板）、
+`show_graph`（是否显示关联图）、`graph_nodes`（关联图最多画几个节点，1–6，默认 6）。
 
 ## 本地开发
 
@@ -62,7 +95,7 @@ Release 说明里直接附带**上架条目 JSON**（`download_url` 与 `sha256`
 
 ```bash
 cargo build --release --target wasm32-unknown-unknown
-python3 scripts/package.py --version 0.1.0
+python3 scripts/package.py --version 0.2.0
 ```
 
 产出在 `dist/`：`.zip`、`.zip.sha256`、`index-entry.json`、`RELEASE_NOTES.md`。

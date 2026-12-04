@@ -1,6 +1,6 @@
 id = "melody.notes"
 name = "本地文档库"
-version = "0.1.0"
+version = "0.2.0"
 description = "类 Obsidian 的本地 Markdown 知识库：递归目录树、正文搜索、新建文档、原生 Markdown 预览、就地编辑与文档关联图"
 entry = "plugin.wasm"
 
@@ -41,6 +41,16 @@ key = "show_graph"
 label = "显示文档关联图"
 description = "用 `[[wiki-link]]` 语法展示文档之间的引用关系（目录内没有连线时只给一句提示）"
 default = false
+
+[[settings]]
+type = "number"
+key = "graph_nodes"
+label = "关联图节点数"
+description = "文档关联画布里最多画多少个文档节点（节点太多会挤成一团）"
+min = 1.0
+max = 6.0
+step = 1.0
+default = 6.0
 
 [[exports]]
 method = "notes.list"
