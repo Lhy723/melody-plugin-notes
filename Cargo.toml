@@ -12,8 +12,9 @@ repository = "https://github.com/Lhy723/melody-plugin-notes"
 crate-type = ["cdylib"]
 
 [dependencies]
-# SDK 与宿主同仓分发；固定 branch 即可跟随主干的 ABI 版本。
-melody-plugin-sdk = { git = "https://github.com/Lhy723/melody-alpha.git", branch = "main" }
+# SDK 与宿主同仓分发。临时固定到 melody-alpha#6 的 head rev 以编译新字段；
+# 该 PR 的 ViewNode / TreeNode 新字段全部 `#[serde(default)]`，合并后改回 `branch = "main"`。
+melody-plugin-sdk = { git = "https://github.com/Lhy723/melody-alpha.git", rev = "dbad8544e42597497041544c8ea0f7da25b5a559" }
 serde_json = "1"
 
 [lints.rust]

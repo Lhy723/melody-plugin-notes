@@ -50,7 +50,7 @@ fn collect_control_ids(view: &ViewNode, ids: &mut Vec<String>) {
             collect_control_ids(first, ids);
             collect_control_ids(second, ids);
         }
-        ViewNode::Scroll { child } | ViewNode::Card { child, .. } => {
+        ViewNode::Scroll { child, .. } | ViewNode::Card { child, .. } => {
             collect_control_ids(child, ids)
         }
         ViewNode::Box { id, child, .. } => {
@@ -117,7 +117,7 @@ fn collect_texts(view: &ViewNode, out: &mut Vec<String>) {
             collect_texts(first, out);
             collect_texts(second, out);
         }
-        ViewNode::Scroll { child } | ViewNode::Card { child, .. } => collect_texts(child, out),
+        ViewNode::Scroll { child, .. } | ViewNode::Card { child, .. } => collect_texts(child, out),
         ViewNode::Box { child, .. } | ViewNode::Transition { child, .. } => {
             collect_texts(child, out)
         }
@@ -200,7 +200,7 @@ pub(super) fn walk<'a>(view: &'a ViewNode, visit: &mut impl FnMut(&'a ViewNode))
             walk(first, visit);
             walk(second, visit);
         }
-        ViewNode::Scroll { child }
+        ViewNode::Scroll { child, .. }
         | ViewNode::Card { child, .. }
         | ViewNode::Box { child, .. }
         | ViewNode::Transition { child, .. }

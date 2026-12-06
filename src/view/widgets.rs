@@ -48,6 +48,8 @@ pub(crate) fn labeled_select(
         options,
         selected: Some(selected.to_string()),
         disabled: false,
+        compact: false,
+        prefix: None,
     }
 }
 
@@ -66,8 +68,12 @@ pub(crate) fn surface_box(
         background: Some(ColorToken::Surface),
         border: Some(ColorToken::Border),
         max_width: None,
+        width: None,
+        max_height: None,
+        fill: false,
         clickable,
         context_menu: Vec::new(),
+        accept_drops: false,
         child: Box::new(child),
     }
 }
@@ -79,6 +85,7 @@ pub(crate) fn toolbar(children: Vec<ViewNode>) -> ViewNode {
         align: StackAlign::Center,
         justify: StackJustify::Start,
         wrap: false,
+        fill: false,
         children,
     }
 }
