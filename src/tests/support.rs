@@ -70,7 +70,9 @@ fn collect_control_ids(view: &ViewNode, ids: &mut Vec<String>) {
                 collect_control_ids(&item.content, ids);
             }
         }
-        ViewNode::Page { sidebar, content } => {
+        ViewNode::Page {
+            sidebar, content, ..
+        } => {
             if let Some(sidebar) = sidebar {
                 collect_control_ids(sidebar, ids);
             }
@@ -154,7 +156,9 @@ fn collect_texts(view: &ViewNode, out: &mut Vec<String>) {
             }
         }
         ViewNode::Textarea { value, .. } | ViewNode::Input { value, .. } => out.push(value.clone()),
-        ViewNode::Page { sidebar, content } => {
+        ViewNode::Page {
+            sidebar, content, ..
+        } => {
             if let Some(sidebar) = sidebar {
                 collect_texts(sidebar, out);
             }
@@ -207,7 +211,9 @@ pub(super) fn walk<'a>(view: &'a ViewNode, visit: &mut impl FnMut(&'a ViewNode))
                 walk(&item.content, visit);
             }
         }
-        ViewNode::Page { sidebar, content } => {
+        ViewNode::Page {
+            sidebar, content, ..
+        } => {
             if let Some(sidebar) = sidebar {
                 walk(sidebar, visit);
             }
