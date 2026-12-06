@@ -67,6 +67,7 @@ pub(crate) fn surface_box(
         border: Some(ColorToken::Border),
         max_width: None,
         clickable,
+        context_menu: Vec::new(),
         child: Box::new(child),
     }
 }

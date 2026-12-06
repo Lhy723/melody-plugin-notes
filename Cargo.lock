@@ -33,7 +33,7 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 [[package]]
 name = "melody-plugin-api"
 version = "0.1.0"
-source = "git+https://github.com/Lhy723/melody-alpha.git?branch=main#6d05572cbe401714cd99c574827bbd2a4f1182c8"
+source = "git+https://github.com/Lhy723/melody-alpha.git?branch=main#5184d4ec307b74c2eefad6ab088b7f5ed4453755"
 dependencies = [
  "serde",
  "serde_json",
@@ -52,7 +52,7 @@ dependencies = [
 [[package]]
 name = "melody-plugin-sdk"
 version = "0.1.0"
-source = "git+https://github.com/Lhy723/melody-alpha.git?branch=main#6d05572cbe401714cd99c574827bbd2a4f1182c8"
+source = "git+https://github.com/Lhy723/melody-alpha.git?branch=main#5184d4ec307b74c2eefad6ab088b7f5ed4453755"
 dependencies = [
  "melody-plugin-api",
  "serde",
