@@ -12,7 +12,7 @@ repository = "https://github.com/Lhy723/melody-plugin-notes"
 crate-type = ["cdylib"]
 
 [dependencies]
-# SDK 与宿主同仓分发；固定 branch 即可跟随主干的 ABI 版本。
+# SDK 与宿主同仓分发，跟随 melody-alpha main 分支。
 melody-plugin-sdk = { git = "https://github.com/Lhy723/melody-alpha.git", branch = "main" }
 serde_json = "1"
 
